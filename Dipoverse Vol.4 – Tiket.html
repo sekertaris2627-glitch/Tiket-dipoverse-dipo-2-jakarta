@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dipoverse Vol.4 – Tiket</title>
+<meta name="claude:search" content="Situs tiket Dipoverse Vol.4, konser sekolah 23 Januari 2027 bertema fiesta ungu dan emas dengan maskot kuda bersombrero. Pembeli memilih tiket, membayar lewat QRIS, lalu mendapat e-tiket berkode QR di ponsel. Admin mengatur harga, stok, dan check-in. Mirip toko tiket online sederhana.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#170a26;--card:#261240;--tx:#fdf3e3;--mu:#c9afdc;--ac:#ffb21f;--act:#2a1200;--bd:#4a2a6e;--ok:#5de39a;--warn:#ffc65a;--bad:#ff7b86;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#4f1c80 0,var(--bg) 60%) fixed,var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:16px}
+.hero{border-radius:18px;overflow:hidden;margin-bottom:14px;border:1px solid var(--bd)}.hero img{display:block;width:100%}.hero .in{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--card)}.hero .lg{width:46px;height:46px;border-radius:50%}.pay{position:relative;margin-top:50px}.mas{position:absolute;right:10px;top:-62px;height:112px;width:auto}.tk .mas2{height:70px;margin-bottom:-6px}.poster{width:100%;border-radius:14px;border:1px solid var(--bd);margin-top:4px}
+
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1}
+button,.btn{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:10px 14px;border-radius:10px;cursor:pointer}
+button.p,.tabs button.on{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+button.d{color:var(--bad)}button.s{padding:6px 10px;font-size:.9rem}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mu{color:var(--mu);font-size:.9rem}.pr{font-weight:700;color:var(--ac)}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);margin:4px 0 10px}
+label{font-size:.85rem;color:var(--mu)}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+select.q{width:auto;margin:0}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.wa{color:var(--warn)}.bd{color:var(--bad)}
+.qris{max-width:260px;width:100%;border-radius:12px;border:1px solid var(--bd);display:block;margin:8px auto}
+.ph{border:2px dashed var(--bd);border-radius:12px;padding:30px 10px;text-align:center;color:var(--mu)}
+.tk{border:2px dashed var(--ac);border-radius:16px;background:var(--card);padding:16px;margin-bottom:14px;text-align:center}
+.tk .qr{display:flex;justify-content:center;background:#fff;padding:10px;border-radius:10px;width:fit-content;margin:10px auto}
+.code{font:700 1.6rem ui-monospace,monospace;letter-spacing:.15em}
+.msg{padding:10px;border-radius:10px;background:var(--card);border:1px solid var(--ac);margin-bottom:12px}
+.ov{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="w" id="app"><div class="c mu">Memuat…</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const A=document.getElementById('app');
+const IM={ban:'/_blob/b5c1cbf011e61d4a5a234eb25b85ac77',logo:'/_blob/fb551a391167221e5781c930fd983536',mas:'/_blob/7db3edc5a469912932ffdcfd295daf44',pos:'/_blob/68a5e24448315e3db8cda09c598be716'},NM='Dipoverse Vol.4',DT='23 Januari 2027';
+let db,assets,S={cfg:{},tickets:[],orders:[],tab:'beli',admin:false,qty:{},name:'',wa:'',mine:[],res:null,msg:'',ready:false,pend:false,unl:false,ah:null,pwe:''};
+const H=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dipo|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+try{S.mine=JSON.parse(localStorage.getItem('mine')||'[]')}catch(_){}
+const sold=t=>S.orders.filter(o=>o.status!=='rejected').reduce((a,o)=>a+o.items.filter(i=>i.tid===t).reduce((b,i)=>b+i.qty,0),0);
+const left=t=>Math.max(0,(t.quota||0)-sold(t.id));
+const badge=s=>s==='paid'?'<span class="b ok">Lunas</span>':s==='used'?'<span class="b ok">Sudah masuk</span>':s==='rejected'?'<span class="b bd">Ditolak</span>':'<span class="b wa">Menunggu konfirmasi</span>';
+const qris=()=>S.cfg.qris?`<img class="qris" src="/_blob/${e(S.cfg.qris)}" alt="QRIS">`:'<div class="ph">Foto QRIS belum diunggah admin</div>';
+
+function R(){const a=document.activeElement;if(a&&A.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.type!=='file'){S.pend=true;return}draw()}
+document.addEventListener('focusout',()=>{if(S.pend)setTimeout(()=>{S.pend=false;draw()},150)});
+
+function ticketHTML(o){
+ const items=o.items.map(i=>`${i.qty}× ${e(i.name)}`).join(', ');
+ if(o.status!=='paid'&&o.status!=='used')return `<div class="c"><div class="r"><b>${e(o.code)}</b>${badge(o.status)}</div><div class="mu">${items} · ${rp(o.total)}</div>${o.status==='pending'?'<div class="mu">Pembayaran sedang dicek panitia. Buka halaman ini lagi nanti.</div>':''}</div>`;
+ const n=o.items.reduce((a,i)=>a+i.qty,0);
+ return `<div class="tk"><img class="mas2" src="${IM.mas}" alt=""><div class="mu">E-TIKET · <b>${e(S.cfg.name||NM)}</b></div>
+ <div class="mu">${e(S.cfg.date||DT)} ${e(S.cfg.venue?'· '+S.cfg.venue:'')}</div>
+ <div class="qr" data-code="${e(o.code)}"></div><div class="code">${e(o.code)}</div>
+ <div><b>${e(o.name)}</b></div><div>${items}</div><div class="mu">Berlaku untuk ${n} orang</div>
+ <div style="margin-top:8px">${badge(o.status)}</div><div class="mu" style="margin-top:6px">Tunjukkan layar ini di pintu masuk. Disarankan screenshot.</div></div>`}
+
+function vBeli(){
+ let tot=0;const rows=S.tickets.map(t=>{const l=left(t),q=Math.min(S.qty[t.id]||0,l);tot+=q*t.price;
+  const opt=Array.from({length:Math.min(l,10)+1},(_,i)=>`<option ${i===q?'selected':''}>${i}</option>`).join('');
+  return `<div class="c r"><div><b>${e(t.name)}</b><div class="mu">${l>0?'Sisa '+l+' tiket':'<span class="bd">Habis</span>'}</div><div class="pr">${rp(t.price)}</div></div>${l>0?`<select class="q" data-q="${e(t.id)}">${opt}</select>`:''}</div>`}).join('');
+ if(!S.tickets.length)return '<div class="c mu">Tiket belum tersedia.</div>';
+ return rows+`<div class="c"><label>Nama lengkap</label><input id="nm" value="${e(S.name)}" placeholder="Nama pembeli">
+ <label>No. WhatsApp</label><input id="wa" inputmode="tel" value="${e(S.wa)}" placeholder="08xxxxxxxxxx">
+ <div class="r"><b>Total bayar</b><span class="pr" style="font-size:1.3rem">${rp(tot)}</span></div></div>
+ <div class="c pay"><img class="mas" src="${IM.mas}" alt=""><b>Bayar dengan QRIS</b><div class="mu">Scan QRIS di bawah, bayar sesuai total, lalu tekan tombol pesan.</div>${qris()}
+ <button class="p" style="width:100%" data-a="order">Saya sudah bayar, pesan tiket</button></div><img class="poster" src="${IM.pos}" alt="Poster Dipoverse Vol.4, 23 Januari 2027">`}
+
+function vSaya(){
+ const mine=S.orders.filter(o=>S.mine.includes(o.id)).sort((a,b)=>b.created-a.created);
+ return `${S.msg?`<div class="msg">${e(S.msg)}</div>`:''}${mine.map(ticketHTML).join('')||'<div class="c mu">Belum ada pesanan di perangkat ini.</div>'}
+ <div class="c"><label>Pesanan di perangkat lain? Masukkan kode tiket</label><input id="lk" placeholder="Contoh: AB12CD" style="text-transform:uppercase"><button data-a="lookup">Cari tiket</button>${S.res===false?'<div class="bd">Kode tidak ditemukan.</div>':''}</div>${S.res?ticketHTML(S.res):''}`}
+
+function vAdmin(){
+ if(!S.admin)return '<div class="c">Halaman ini khusus admin. Buka tautan lewat akun Claude pemilik halaman untuk mengelola tiket.</div>';
+ if(!S.unl)return S.ah?`<div class="c"><b>🔒 Admin</b><div class="mu">Masukkan password admin untuk melanjutkan.</div><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="p" style="width:100%" data-a="login">Masuk</button>${S.pwe?`<div class="bd" style="margin-top:8px">${e(S.pwe)}</div>`:''}</div>`:`<div class="c"><b>🔒 Buat password admin</b><div class="mu">Password ini hanya Anda yang tahu. Minimal 6 karakter.</div><input id="pw" type="password" placeholder="Password baru"><input id="pw2" type="password" placeholder="Ulangi password"><button class="p" style="width:100%" data-a="setpw">Simpan password</button></div>`;
+ const c=S.cfg,ord=[...S.orders].sort((a,b)=>b.created-a.created);
+ const rev=ord.filter(o=>o.status==='paid'||o.status==='used').reduce((a,o)=>a+o.total,0);
+ return `<button class="s" data-a="lock" style="margin-bottom:10px">🔒 Kunci admin</button><div class="c"><b>Info acara</b><label>Nama acara</label><input data-c="name" value="${e(c.name)}"><div class="g" style="grid-template-columns:1fr 1fr"><div><label>Tanggal</label><input data-c="date" value="${e(c.date)}" placeholder="12 Mei 2027"></div><div><label>Lokasi</label><input data-c="venue" value="${e(c.venue)}"></div></div>
+ <label>Foto QRIS</label>${qris()}<input type="file" accept="image/*" id="qf"></div>
+ <div class="c"><div class="r"><b>Jenis tiket, harga &amp; stok</b><button class="s p" data-a="addt">+ Tiket</button></div>
+ ${S.tickets.map(t=>`<div class="c" style="margin:10px 0 0"><label>Nama</label><input data-t="${e(t.id)}" data-f="name" value="${e(t.name)}"><div class="g" style="grid-template-columns:1fr 1fr"><div><label>Harga (Rp)</label><input type="number" min="0" data-t="${e(t.id)}" data-f="price" value="${t.price}"></div><div><label>Total stok</label><input type="number" min="0" data-t="${e(t.id)}" data-f="quota" value="${t.quota}"></div></div>
+ <div class="r"><span class="mu">Terjual ${sold(t.id)} · <b>Sisa ${left(t)}</b></span><button class="s d" data-a="delt" data-id="${e(t.id)}">Hapus</button></div></div>`).join('')}</div>
+ <div class="c"><b>Check-in hari H</b><div class="mu">Masukkan kode di tiket pembeli.</div><input id="ci" placeholder="Kode tiket" style="text-transform:uppercase"><button class="p" data-a="ci">Periksa</button><div id="cir">${S.ci===false?'<div class="bd">Kode tidak valid.</div>':S.ci?`<div class="c" style="margin-top:10px"><b>${e(S.ci.name)}</b> ${badge(S.ci.status)}<div class="mu">${S.ci.items.map(i=>i.qty+'× '+e(i.name)).join(', ')}</div>${S.ci.status==='paid'?`<button class="p" data-a="use" data-id="${e(S.ci.id)}">Tandai sudah masuk</button>`:''}</div>`:''}</div></div>
+ <div class="c"><div class="r"><b>Pesanan (${ord.length})</b><span class="pr">${rp(rev)} lunas</span></div>
+ ${ord.map(o=>`<div class="c" style="margin:10px 0 0"><div class="r"><b>${e(o.code)} · ${e(o.name)}</b>${badge(o.status)}</div><div class="mu">${o.items.map(i=>i.qty+'× '+e(i.name)).join(', ')} · ${rp(o.total)} · WA ${e(o.wa)}</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${o.status==='pending'?`<button class="s p" data-a="ok" data-id="${e(o.id)}">Konfirmasi lunas</button><button class="s d" data-a="no" data-id="${e(o.id)}">Tolak</button>`:''}<button class="s d" data-a="delo" data-id="${e(o.id)}">Hapus</button></div></div>`).join('')||'<div class="mu">Belum ada pesanan.</div>'}</div>`}
+
+function draw(){
+ if(!S.ready){return}
+ const c=S.cfg;
+ A.innerHTML=`<div class="hero"><img src="${IM.ban}" alt="Dipoverse Vol.4"><div class="in"><img class="lg" src="${IM.logo}" alt=""><div><b>${e(c.name||NM)}</b><div class="mu">${e([c.date||DT,c.venue].filter(Boolean).join(' · '))}</div></div></div></div>
+ <div class="tabs">${[['beli','Beli Tiket'],['saya','Tiket Saya'],...(S.admin?[['admin','Admin']]:[])].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div>
+ ${S.tab==='beli'?vBeli():S.tab==='saya'?vSaya():vAdmin()}`;
+ if(typeof QRCode!=='undefined')A.querySelectorAll('.qr').forEach(el=>new QRCode(el,{text:el.dataset.code,width:170,height:170}));
+}
+
+const id=()=>Math.random().toString(36).slice(2,10);
+const mkcode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const byCode=c=>S.orders.find(o=>o.code===String(c).trim().toUpperCase());
+const guard=async f=>{try{await f()}catch(x){alert('Gagal menyimpan: '+(x.message||x))}};
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.id;
+ if(a==='tab'){S.tab=i;S.msg='';draw()}
+ if(a==='lock'){S.unl=false;S.pwe='';draw()}
+ if(a==='login')guard(async()=>{const h=await H(document.getElementById('pw').value);if(h===S.ah){S.unl=true;S.pwe=''}else S.pwe='Password salah.';draw()});
+ if(a==='setpw')guard(async()=>{const p=document.getElementById('pw').value;if(p.length<6)return alert('Minimal 6 karakter.');if(p!==document.getElementById('pw2').value)return alert('Kedua password tidak sama.');await db.doc('config/admin').set({h:await H(p)});S.unl=true;draw()});
+ if(a==='order')guard(async()=>{
+  const nm=document.getElementById('nm').value.trim(),wa=document.getElementById('wa').value.trim();S.name=nm;S.wa=wa;
+  const items=S.tickets.map(t=>({tid:t.id,name:t.name,price:t.price,qty:Math.min(S.qty[t.id]||0,left(t))})).filter(x=>x.qty>0);
+  if(!items.length)return alert('Pilih jumlah tiket dulu.');if(!nm||!wa)return alert('Isi nama dan nomor WhatsApp.');
+  let code;do code=mkcode();while(byCode(code));
+  const o={code,name:nm,wa,items,total:items.reduce((a,x)=>a+x.qty*x.price,0),status:'pending',created:Date.now()},oid=id();
+  await db.doc('orders/'+oid).set(o);S.mine.push(oid);try{localStorage.setItem('mine',JSON.stringify(S.mine))}catch(_){}
+  S.qty={};S.tab='saya';S.msg='Pesanan diterima. Kode tiketmu: '+code+'. Tiket aktif setelah pembayaran dikonfirmasi panitia.';draw()});
+ if(a==='lookup'){S.res=byCode(document.getElementById('lk').value)||false;draw()}
+ if(a==='addt')guard(()=>db.doc('tickets/'+id()).set({name:'Tiket baru',price:0,quota:0,o:Date.now()}));
+ if(a==='delt'&&confirm('Hapus jenis tiket ini?'))guard(()=>db.doc('tickets/'+i).delete());
+ if(a==='ok')guard(()=>db.doc('orders/'+i).update({status:'paid'}));
+ if(a==='no')guard(()=>db.doc('orders/'+i).update({status:'rejected'}));
+ if(a==='delo'&&confirm('Hapus pesanan ini?'))guard(()=>db.doc('orders/'+i).delete());
+ if(a==='ci'){S.ci=byCode(document.getElementById('ci').value)||false;draw()}
+ if(a==='use')guard(async()=>{await db.doc('orders/'+i).update({status:'used'});S.ci=null})});
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.q){S.qty[t.dataset.q]=+t.value;draw()}
+ if(t.dataset.c)guard(()=>db.doc('config/event').set({...S.cfg,[t.dataset.c]:t.value}));
+ if(t.dataset.t){const v=t.dataset.f==='name'?t.value:Math.max(0,+t.value||0);guard(()=>db.doc('tickets/'+t.dataset.t).update({[t.dataset.f]:v}))}
+ if(t.id==='qf'&&t.files[0])guard(async()=>{if(!assets)return alert('Unggah foto tidak tersedia untuk akun ini.');const r=await assets.upload(t.files[0]);await db.doc('config/event').set({...S.cfg,qris:r.id})})});
+document.addEventListener('input',ev=>{if(ev.target.id==='nm')S.name=ev.target.value;if(ev.target.id==='wa')S.wa=ev.target.value});
+
+(async()=>{
+ const cl=window.claude;db=cl&&await cl.use('db');
+ if(!db){A.innerHTML='<div class="c">Situs ini perlu dibuka lewat akun Claude agar data tiket tersimpan.</div>';return}
+ assets=await cl.use('assets');const u=await cl.use('user');S.admin=!!(u&&await u.canEdit());
+ db.doc('config/event').onSnapshot(s=>{S.cfg=s.exists?s.data():{};S.ready=true;R()});
+ if(S.admin)db.doc('config/admin').onSnapshot(s=>{S.ah=s.exists?s.data().h:null;R()});
+ db.collection('tickets').onSnapshot(s=>{S.tickets=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.o||0)-(b.o||0));R()});
+ db.collection('orders').onSnapshot(s=>{S.orders=s.docs.map(d=>({id:d.id,...d.data()}));R()});
+ setTimeout(()=>{if(!S.ready){S.ready=true;draw()}},10000);
+})();
+</script>
+</body>
+</html>
